@@ -103,29 +103,17 @@ taskForm.addEventListener('submit', (event) => {
   };
 
   if (editingTask) {
-    const previousTask = { ...editingTask };
     Object.assign(editingTask, taskDetails);
-    if (!saveTasks()) {
-      Object.assign(editingTask, previousTask);
-      return;
-    }
-
     resetTaskEdit();
     renderApp();
-    statusLine.textContent = 'Task details updated and saved on this computer.';
+    statusLine.textContent = 'Task details updated.';
     return;
   }
 
   tasks.push({ ...taskDetails, status: 'In Progress' });
-
-  if (!saveTasks()) {
-    tasks.pop();
-    return;
-  }
-
   resetTaskEdit();
   renderApp();
-  statusLine.textContent = 'Task added and saved on this computer.';
+  statusLine.textContent = 'Task added.';
 });
 
 projectForm.addEventListener('input', (event) => {
@@ -213,8 +201,8 @@ function loadTasks() {
       tasks.push(task);
     });
 
-    if (migratedPriority && saveTasks()) {
-      statusLine.textContent = 'Existing tasks were kept and assigned Medium priority.';
+    if (migratedPriority) {
+      statusLine.textContent = 'Existing tasks were assigned Medium priority for this session.';
     }
   } catch (error) {
     storageAvailable = false;
@@ -288,19 +276,6 @@ function loadProjects() {
     const detail = error instanceof Error ? ` ${error.message}` : '';
     statusLine.textContent = `Saved projects could not be loaded. Editing is paused to protect your data.${detail}`;
     setFormEnabled(false);
-  }
-}
-
-function saveTasks() {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-    return true;
-  } catch (error) {
-    storageAvailable = false;
-    const detail = error instanceof Error ? ` ${error.message}` : '';
-    statusLine.textContent = `Tasks could not be saved. Editing is paused until browser storage is available.${detail}`;
-    setFormEnabled(false);
-    return false;
   }
 }
 
@@ -594,16 +569,10 @@ function createStatusCell(task, row) {
   });
   statusSelect.value = task.status;
   statusSelect.addEventListener('change', () => {
-    const previousStatus = task.status;
     task.status = statusSelect.value;
-    if (!saveTasks()) {
-      task.status = previousStatus;
-      renderApp();
-      return;
-    }
     hideUndo();
     renderApp();
-    statusLine.textContent = 'Task status updated and saved on this computer.';
+    statusLine.textContent = 'Task status updated.';
   });
   statusCell.appendChild(statusSelect);
 
@@ -909,14 +878,7 @@ function saveTemplateDrafts(event) {
     priority: row.querySelector('select[name="priority"]').value,
     status: 'In Progress'
   }));
-  const originalCount = tasks.length;
   tasks.push(...draftTasks);
-
-  if (!saveTasks()) {
-    tasks.splice(originalCount, draftTasks.length);
-    return;
-  }
-
   clearTemplateDrafts();
   renderApp();
   statusLine.textContent = `${draftTasks.length} tasks added from the event checklist.`;
@@ -949,15 +911,9 @@ function completeTaskQuickly(task) {
 
   const previousStatus = task.status;
   task.status = 'Completed';
-  if (!saveTasks()) {
-    task.status = previousStatus;
-    renderApp();
-    return;
-  }
-
   showUndo(task, previousStatus);
   renderApp();
-  statusLine.textContent = 'Task marked complete and saved on this computer.';
+  statusLine.textContent = 'Task marked complete.';
 }
 
 function undoQuickCompletion() {
@@ -967,16 +923,9 @@ function undoQuickCompletion() {
 
   const { task, previousStatus } = undoState;
   task.status = previousStatus;
-  if (!saveTasks()) {
-    task.status = 'Completed';
-    hideUndo();
-    renderApp();
-    return;
-  }
-
   hideUndo();
   renderApp();
-  statusLine.textContent = 'Completion undone and saved on this computer.';
+  statusLine.textContent = 'Completion undone.';
 }
 
 function setFormEnabled(enabled) {
@@ -1005,3 +954,4 @@ function setFormEnabled(enabled) {
 loadTasks();
 loadProjects();
 renderApp();
+
