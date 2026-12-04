@@ -16,3 +16,8 @@
 | 2026-12-04 | — | Done | Fixed the Delayed badge color, restored both task status choices, and removed the unexpected five-second reload. The timed BUG overlay was left unchanged. |
 | 2026-12-04 | — | Done | Removed the timed BUG overlay, removed two-character owner limits from both forms, and fixed due dates to save exactly as entered in task and checklist flows. |
 | 2026-12-04 | — | Done | Committed and pushed the pending tracker changes to GitHub as requested, including the removal of task localStorage writes. |
+| 2026-12-04 | P0-P2 | Done | Improved the task dashboard with an introduction, urgent-work placement, due-date/priority ordering, separate status and action columns, task deletion, clearer project creation, and removal of the event checklist. Restored task localStorage saves and synchronized Ticket 13. |
+| 2026-12-04 | P2 | Done | Added table row striping, visible borders and status-based colors; verified that all column boundaries align. |
+| 2026-12-04 | P0 | Done | Added a saved Owner dropdown seeded with Eddie and Hang, plus support for adding future owners. |
+| 2026-12-04 | — | Done | Removed Test Project and Test Project 2 from the shared tracker project list after confirming no saved tasks referenced them; preserved saved tasks. |
+| 2026-12-04 | P0-P2 | Done | Browser-checked task creation/edit persistence, sorting, status and completion/undo, owner addition, and delete cancellation/confirmation on an isolated local origin; cleared the synthetic test tasks and project. |

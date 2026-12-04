@@ -18,11 +18,13 @@ Priorities reflect value to Priya's task-creation workflow and Dana's later revi
 
 - Create tasks with a task name, saved project, owner, due date, and priority.
 - Create and save projects, and require every task to belong to one of them.
+- Choose task owners from a saved dropdown seeded with `Eddie` and `Hang`, and add more owners for future use.
 - Set each task's priority to `High`, `Medium`, or `Low`.
 - Edit a task's name, project, owner, due date, and priority while preserving its status.
 - Start new tasks with the status `In Progress`.
 - Display task details in a dashboard.
 - Update task status, including `Completed`.
+- Delete a task after confirmation and save the deletion in browser `localStorage`.
 - Show an overdue incomplete task as `Delayed` and highlight it in red.
 - Display summary counts and progress percentage.
 - Save tasks and latest statuses in browser `localStorage`.
@@ -43,23 +45,28 @@ These features remain required by the acceptance scenarios, but are scheduled af
 - Search and filter tasks by project, owner or status.
 - Allow filters to be combined and show only matching tasks. The status filter uses the displayed status, including derived `Delayed`.
 - Show a `Needs attention` list with overdue tasks first, then tasks due today or within two days.
+- Place `Needs attention` after the progress summary and before the task table.
+- Sort the task table by earliest due date, then by priority (`High`, `Medium`, `Low`); include completed tasks.
+- Separate displayed status, the status selector, `Mark complete`, and other actions into distinct columns.
+- Make project creation easy to find beside the project selector.
 - Provide a `My Tasks` view selected by owner, without adding accounts or login.
-- Provide a fictional standard event checklist that loads editable task drafts; require a task name, project, owner, due date, and priority before saving each draft.
 - Show project completion progress and displayed-status counts, with a way to filter tasks to a selected project.
 
 ### P2 — Visual refinements
 
 - Use green for on-track and completed tasks, yellow for incomplete tasks due today or within the next two calendar days, and red for delayed tasks.
 - Make tasks at risk more prominent, such as with bold text or a red background.
+- Use alternating row shading, visible cell borders, and status-based row colors to make the task table easier to scan.
 - Consider a simple project progress summary after the required workflow is complete.
 - Allow one-action task completion with a five-second undo.
+- Introduce the tracker and its purpose briefly at the top of the page.
 - Provide a standalone Kanban dashboard showing the P0-P2 roadmap, all development tickets, and saved tracker tasks with their current status.
 
 ## Acceptance scenarios
 
 ### Scenario 1: Create and assign tasks
 
-When Priya enters a task name, selects a project, assigns an owner, sets a due date and chooses a priority, then creates the task, the task appears in the dashboard with the entered details and initial status `In Progress`.
+When Priya enters a task name, selects a project and an owner from the saved owner dropdown, sets a due date and chooses a priority, then creates the task, it appears in the dashboard with the entered details and initial status `In Progress`.
 
 ### Scenario 2: Update status and track progress
 
@@ -71,11 +78,11 @@ When Dana searches or filters tasks by project, owner or status, only matching t
 
 ### Scenario 4: Review urgent work and project health
 
-When Dana reviews the dashboard, overdue tasks appear before near-due tasks in `Needs attention`, and each project shows its completion percentage and counts by displayed status. When she selects a project, the dashboard shows tasks for that project.
+When Dana reviews the dashboard, `Needs attention` appears between the progress summary and task table, with overdue tasks before near-due tasks. The task table is ordered by earliest due date, then by priority from High to Low, and each project shows its completion percentage and counts by displayed status. When she selects a project, the dashboard shows tasks for that project.
 
 ### Scenario 5: Use a template and update assigned work
 
-When Priya loads the standard event checklist, edits the drafts and fills in each task's project, owner, due date and priority, then saves them, the tasks are added to the dashboard. When Hang selects an owner in `My Tasks`, only that person's tasks appear, urgent tasks first. When Hang quickly marks a task complete, the dashboard updates and offers a five-second undo.
+When Hang selects an owner in `My Tasks`, only that person's tasks appear, urgent tasks first. When Hang quickly marks a task complete, the dashboard updates and offers a five-second undo.
 
 ### Scenario 6: Review the roadmap and work status
 
@@ -83,7 +90,7 @@ When Dana opens `dashboard.html`, then the P0-P2 roadmap, every development tick
 
 ### Scenario 7: Manage projects, prioritize and edit tasks
 
-When Priya adds two projects, creates three tasks with a project, owner, due date, and priority for each, then edits one task, the task list shows the saved details accurately and the task retains its status. After a page refresh, both projects and all three latest task records, including the edit, remain available.
+When Priya adds two projects, adds an owner, creates three tasks with a project, owner, due date, and priority for each, then edits one task, the task list shows the saved details accurately and the task retains its status. If she deletes a task, the tracker asks for confirmation; after confirmation, the task stays deleted after refresh. After a page refresh, both projects, the owner list, and all remaining latest task records, including edits and statuses, remain available.
 
 ## Constraints
 
@@ -91,5 +98,5 @@ When Priya adds two projects, creates three tasks with a project, owner, due dat
 - Never publishes or shares data over the internet.
 - Uses no real names, email addresses or client details.
 - Uses plain HTML, CSS and JavaScript.
-- Stores projects under `harbor-lane-projects` and tasks under `harbor-lane-tasks` in browser `localStorage`.
+- Stores projects under `harbor-lane-projects`, owners under `harbor-lane-owners`, and tasks under `harbor-lane-tasks` in browser `localStorage`.
 - All changes require human review before being kept.

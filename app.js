@@ -1,18 +1,11 @@
 const STORAGE_KEY = 'harbor-lane-tasks';
 const PROJECT_STORAGE_KEY = 'harbor-lane-projects';
+const OWNER_STORAGE_KEY = 'harbor-lane-owners';
 const MANUAL_STATUSES = ['In Progress', 'Completed'];
 const PRIORITIES = ['High', 'Medium', 'Low'];
+const DEFAULT_OWNERS = ['Eddie', 'Hang'];
 const POTENTIAL_DELAY_DAYS = 2;
 const COMPLETION_UNDO_MS = 5000;
-const EVENT_TEMPLATES = {
-  'standard-event': [
-    'Confirm venue setup',
-    'Prepare attendee materials',
-    'Check audio and presentation equipment',
-    'Coordinate event-day schedule',
-    'Collect post-event feedback'
-  ]
-};
 
 const taskForm = document.getElementById('task-form');
 const taskNameInput = document.getElementById('task-name');
@@ -26,6 +19,10 @@ const addProjectToggleButton = document.getElementById('add-project-toggle');
 const projectForm = document.getElementById('project-form');
 const newProjectInput = document.getElementById('new-project-name');
 const cancelProjectButton = document.getElementById('cancel-project');
+const ownerForm = document.getElementById('owner-form');
+const newOwnerInput = document.getElementById('new-owner-name');
+const addOwnerToggleButton = document.getElementById('add-owner-toggle');
+const cancelOwnerButton = document.getElementById('cancel-owner');
 const taskCount = document.getElementById('task-count');
 const emptyState = document.getElementById('empty-state');
 const taskTableContainer = document.getElementById('task-table-container');
@@ -51,16 +48,12 @@ const myTasksEmpty = document.getElementById('my-tasks-empty');
 const projectHealthList = document.getElementById('project-health-list');
 const projectHealthContainer = document.getElementById('project-health-container');
 const projectHealthEmpty = document.getElementById('project-health-empty');
-const templateSelect = document.getElementById('event-template');
-const loadTemplateButton = document.getElementById('load-template');
-const templateDraftForm = document.getElementById('template-drafts-form');
-const templateDraftList = document.getElementById('template-drafts-list');
-const cancelTemplateButton = document.getElementById('cancel-template');
 const undoMessage = document.getElementById('undo-message');
 const undoText = document.getElementById('undo-text');
 const undoButton = document.getElementById('undo-completion');
 const tasks = [];
 const projects = [];
+const owners = [...DEFAULT_OWNERS];
 let storageAvailable = true;
 let editingTask = null;
 let undoState = null;
@@ -103,17 +96,26 @@ taskForm.addEventListener('submit', (event) => {
   };
 
   if (editingTask) {
+    const previousTask = { ...editingTask };
     Object.assign(editingTask, taskDetails);
+    if (!saveTasks()) {
+      Object.assign(editingTask, previousTask);
+      return;
+    }
     resetTaskEdit();
     renderApp();
-    statusLine.textContent = 'Task details updated.';
+    statusLine.textContent = 'Task details updated and saved on this computer.';
     return;
   }
 
   tasks.push({ ...taskDetails, status: 'In Progress' });
+  if (!saveTasks()) {
+    tasks.pop();
+    return;
+  }
   resetTaskEdit();
   renderApp();
-  statusLine.textContent = 'Task added.';
+  statusLine.textContent = 'Task added and saved on this computer.';
 });
 
 projectForm.addEventListener('input', (event) => {
@@ -122,11 +124,22 @@ projectForm.addEventListener('input', (event) => {
   }
 });
 projectForm.addEventListener('submit', saveNewProject);
+ownerForm.addEventListener('input', (event) => {
+  if (event.target instanceof HTMLInputElement) {
+    event.target.setCustomValidity('');
+  }
+});
+ownerForm.addEventListener('submit', saveNewOwner);
 addProjectToggleButton.addEventListener('click', () => {
   projectForm.hidden = false;
   newProjectInput.focus();
 });
 cancelProjectButton.addEventListener('click', cancelProjectCreation);
+addOwnerToggleButton.addEventListener('click', () => {
+  ownerForm.hidden = false;
+  newOwnerInput.focus();
+});
+cancelOwnerButton.addEventListener('click', cancelOwnerCreation);
 cancelTaskEditButton.addEventListener('click', () => {
   resetTaskEdit();
   statusLine.textContent = 'Task editing canceled.';
@@ -144,14 +157,6 @@ clearFiltersButton.addEventListener('click', () => {
   renderTasks();
 });
 myTasksOwner.addEventListener('change', renderMyTasks);
-loadTemplateButton.addEventListener('click', loadTemplateDrafts);
-cancelTemplateButton.addEventListener('click', clearTemplateDrafts);
-templateDraftForm.addEventListener('input', (event) => {
-  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) {
-    event.target.setCustomValidity('');
-  }
-});
-templateDraftForm.addEventListener('submit', saveTemplateDrafts);
 undoButton.addEventListener('click', undoQuickCompletion);
 
 function isValidDateString(value) {
@@ -202,13 +207,28 @@ function loadTasks() {
     });
 
     if (migratedPriority) {
-      statusLine.textContent = 'Existing tasks were assigned Medium priority for this session.';
+      if (saveTasks()) {
+        statusLine.textContent = 'Existing tasks were assigned Medium priority and saved on this computer.';
+      }
     }
   } catch (error) {
     storageAvailable = false;
     const detail = error instanceof Error ? ` ${error.message}` : '';
     statusLine.textContent = `Saved tasks could not be loaded. Editing is paused to protect your data.${detail}`;
     setFormEnabled(false);
+  }
+}
+
+function saveTasks() {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    return true;
+  } catch (error) {
+    storageAvailable = false;
+    const detail = error instanceof Error ? ` ${error.message}` : '';
+    statusLine.textContent = `Tasks could not be saved. Editing is paused until browser storage is available.${detail}`;
+    setFormEnabled(false);
+    return false;
   }
 }
 
@@ -219,6 +239,24 @@ function getProjectKey(name) {
 function hasProject(name) {
   const key = getProjectKey(name);
   return projects.some((project) => getProjectKey(project) === key);
+}
+
+function getOwnerKey(name) {
+  return name.trim().toLocaleLowerCase();
+}
+
+function hasOwner(name) {
+  const key = getOwnerKey(name);
+  return owners.some((owner) => getOwnerKey(owner) === key);
+}
+
+function addUniqueOwner(name) {
+  const trimmedName = name.trim();
+  if (!hasOwner(trimmedName)) {
+    owners.push(trimmedName);
+    return true;
+  }
+  return false;
 }
 
 function addUniqueProject(name) {
@@ -238,6 +276,19 @@ function saveProjects() {
     storageAvailable = false;
     const detail = error instanceof Error ? ` ${error.message}` : '';
     statusLine.textContent = `Projects could not be saved. Editing is paused until browser storage is available.${detail}`;
+    setFormEnabled(false);
+    return false;
+  }
+}
+
+function saveOwners() {
+  try {
+    window.localStorage.setItem(OWNER_STORAGE_KEY, JSON.stringify(owners));
+    return true;
+  } catch (error) {
+    storageAvailable = false;
+    const detail = error instanceof Error ? ` ${error.message}` : '';
+    statusLine.textContent = `Owners could not be saved. Editing is paused until browser storage is available.${detail}`;
     setFormEnabled(false);
     return false;
   }
@@ -277,34 +328,6 @@ function loadProjects() {
     statusLine.textContent = `Saved projects could not be loaded. Editing is paused to protect your data.${detail}`;
     setFormEnabled(false);
   }
-}
-
-function setFormEnabled(enabled) {
-  taskForm.querySelectorAll('input, select, button').forEach((element) => {
-    element.disabled = !enabled;
-  });
-  projectForm.querySelectorAll('input, button').forEach((element) => {
-    element.disabled = !enabled;
-  });
-  templateDraftForm.querySelectorAll('input, select, button').forEach((element) => {
-    element.disabled = !enabled;
-  });
-  addProjectToggleButton.disabled = !enabled;
-  templateSelect.disabled = !enabled;
-  loadTemplateButton.disabled = !enabled;
-  taskList.querySelectorAll('select, button').forEach((element) => {
-    element.disabled = !enabled;
-  });
-  attentionList.querySelectorAll('button').forEach((element) => {
-    element.disabled = !enabled;
-  });
-  myTasksList.querySelectorAll('button').forEach((element) => {
-    element.disabled = !enabled;
-  });
-  projectHealthList.querySelectorAll('button').forEach((element) => {
-    element.disabled = !enabled;
-  });
-  undoButton.disabled = !enabled;
 }
 
 function localDateString(date) {
@@ -543,6 +566,43 @@ function createEditButton(task) {
   return button;
 }
 
+function createDeleteButton(task) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'link danger delete-task';
+  button.textContent = 'Delete';
+  button.disabled = !storageAvailable;
+  button.addEventListener('click', () => deleteTask(task));
+  return button;
+}
+
+function deleteTask(task) {
+  if (!storageAvailable || !window.confirm(`Delete "${task.name}"? This cannot be undone.`)) {
+    return;
+  }
+
+  const taskIndex = tasks.indexOf(task);
+  if (taskIndex === -1) {
+    return;
+  }
+
+  tasks.splice(taskIndex, 1);
+  if (!saveTasks()) {
+    tasks.splice(taskIndex, 0, task);
+    renderApp();
+    return;
+  }
+
+  if (editingTask === task) {
+    resetTaskEdit();
+  }
+  if (undoState && undoState.task === task) {
+    hideUndo();
+  }
+  renderApp();
+  statusLine.textContent = 'Task deleted and removed from this computer.';
+}
+
 function createStatusCell(task, row) {
   const cell = document.createElement('td');
   const statusCell = document.createElement('div');
@@ -557,9 +617,23 @@ function createStatusCell(task, row) {
     statusCell.appendChild(riskNote);
   }
 
+  if (displayedStatus === 'Completed') {
+    row.classList.add('completed-row');
+  } else if (displayedStatus === 'Delayed') {
+    row.classList.add('delayed-row');
+  } else if (isPotentialDelay(task)) {
+    row.classList.add('potential-row');
+  }
+
+  cell.appendChild(statusCell);
+  return cell;
+}
+
+function createStatusSelectCell(task) {
+  const cell = document.createElement('td');
   const statusSelect = document.createElement('select');
   statusSelect.className = 'task-status-select';
-  statusSelect.setAttribute('aria-label', `Update status for ${task.name}`);
+  statusSelect.setAttribute('aria-label', `Change status for ${task.name}`);
   statusSelect.disabled = !storageAvailable;
   MANUAL_STATUSES.forEach((status) => {
     const option = document.createElement('option');
@@ -569,24 +643,29 @@ function createStatusCell(task, row) {
   });
   statusSelect.value = task.status;
   statusSelect.addEventListener('change', () => {
+    const previousStatus = task.status;
     task.status = statusSelect.value;
+    if (!saveTasks()) {
+      task.status = previousStatus;
+      renderApp();
+      return;
+    }
     hideUndo();
     renderApp();
-    statusLine.textContent = 'Task status updated.';
+    statusLine.textContent = 'Task status updated and saved on this computer.';
   });
-  statusCell.appendChild(statusSelect);
+  cell.appendChild(statusSelect);
+  return cell;
+}
 
+function createQuickCompleteCell(task) {
+  const cell = document.createElement('td');
   const quickCompleteButton = createQuickCompleteButton(task);
   if (quickCompleteButton) {
-    statusCell.appendChild(quickCompleteButton);
+    cell.appendChild(quickCompleteButton);
+  } else {
+    cell.textContent = 'Completed';
   }
-  if (displayedStatus === 'Completed') {
-    row.classList.add('completed-row');
-  } else if (displayedStatus === 'Delayed') {
-    row.classList.add('delayed-row');
-  }
-
-  cell.appendChild(statusCell);
   return cell;
 }
 
@@ -595,7 +674,7 @@ function renderTasks() {
   updateSummary();
   taskList.replaceChildren();
 
-  const visibleTasks = getVisibleTasks();
+  const visibleTasks = getVisibleTasks().sort(compareTaskOrder);
   visibleTasks.forEach((task) => {
     const row = document.createElement('tr');
     addCell(row, task.name);
@@ -604,8 +683,14 @@ function renderTasks() {
     addCell(row, task.dueDate);
     row.appendChild(createPriorityBadgeCell(task.priority));
     row.appendChild(createStatusCell(task, row));
+    row.appendChild(createStatusSelectCell(task));
+    row.appendChild(createQuickCompleteCell(task));
     const actionsCell = document.createElement('td');
-    actionsCell.appendChild(createEditButton(task));
+    const actions = document.createElement('div');
+    actions.className = 'task-actions';
+    actions.appendChild(createEditButton(task));
+    actions.appendChild(createDeleteButton(task));
+    actionsCell.appendChild(actions);
     row.appendChild(actionsCell);
     taskList.appendChild(row);
   });
@@ -620,6 +705,12 @@ function renderTasks() {
     : 'No tasks yet. Add a task above to get started.';
   emptyState.hidden = hasVisibleTasks;
   taskTableContainer.hidden = !hasVisibleTasks;
+}
+
+function compareTaskOrder(left, right) {
+  return left.dueDate.localeCompare(right.dueDate)
+    || PRIORITIES.indexOf(left.priority) - PRIORITIES.indexOf(right.priority)
+    || left.name.localeCompare(right.name);
 }
 
 function createPriorityBadgeCell(priority) {
@@ -759,131 +850,6 @@ function renderApp() {
   renderProjectHealth();
 }
 
-function createDraftField(row, index, fieldName, labelText, inputType, value) {
-  const label = document.createElement('label');
-  const inputId = `template-${fieldName}-${index}`;
-  label.setAttribute('for', inputId);
-  label.textContent = labelText;
-
-  const input = document.createElement('input');
-  input.id = inputId;
-  input.name = fieldName;
-  input.type = inputType;
-  input.required = true;
-  input.value = value;
-  label.appendChild(input);
-  row.appendChild(label);
-}
-
-function createTemplateDraft(taskName, index) {
-  const fieldset = document.createElement('fieldset');
-  fieldset.className = 'template-draft';
-  const legend = document.createElement('legend');
-  legend.textContent = `Draft task ${index + 1}`;
-  fieldset.appendChild(legend);
-
-  const fields = document.createElement('div');
-  fields.className = 'grid';
-  createDraftField(fields, index, 'task-name', 'Task name', 'text', taskName);
-  createProjectDraftField(fields, index);
-  createDraftField(fields, index, 'owner', 'Owner', 'text', '');
-  createDraftField(fields, index, 'due-date', 'Due date', 'date', '');
-  createPriorityDraftField(fields, index);
-  fieldset.appendChild(fields);
-  return fieldset;
-}
-
-function createProjectDraftField(row, index) {
-  const label = document.createElement('label');
-  const inputId = `template-project-${index}`;
-  label.setAttribute('for', inputId);
-  label.textContent = 'Project';
-
-  const select = document.createElement('select');
-  select.id = inputId;
-  select.name = 'project';
-  select.required = true;
-  populateProjectSelect(select, '');
-  label.appendChild(select);
-  row.appendChild(label);
-}
-
-function createPriorityDraftField(row, index) {
-  const label = document.createElement('label');
-  const inputId = `template-priority-${index}`;
-  label.setAttribute('for', inputId);
-  label.textContent = 'Priority';
-
-  const select = document.createElement('select');
-  select.id = inputId;
-  select.name = 'priority';
-  select.required = true;
-  const placeholder = document.createElement('option');
-  placeholder.value = '';
-  placeholder.textContent = 'Choose priority';
-  select.appendChild(placeholder);
-  PRIORITIES.forEach((priority) => {
-    const option = document.createElement('option');
-    option.value = priority;
-    option.textContent = priority;
-    select.appendChild(option);
-  });
-  label.appendChild(select);
-  row.appendChild(label);
-}
-
-function loadTemplateDrafts() {
-  if (!storageAvailable) {
-    return;
-  }
-
-  const templateTasks = EVENT_TEMPLATES[templateSelect.value];
-  if (!templateTasks) {
-    statusLine.textContent = 'Choose an available event checklist.';
-    return;
-  }
-
-  templateDraftList.replaceChildren();
-  templateTasks.forEach((taskName, index) => {
-    templateDraftList.appendChild(createTemplateDraft(taskName, index));
-  });
-  templateDraftForm.hidden = false;
-}
-
-function clearTemplateDrafts() {
-  templateDraftList.replaceChildren();
-  templateDraftForm.hidden = true;
-}
-
-function saveTemplateDrafts(event) {
-  event.preventDefault();
-  if (!storageAvailable) {
-    return;
-  }
-
-  const draftInputs = Array.from(templateDraftForm.querySelectorAll('input, select'));
-  const emptyInput = draftInputs.find((input) => !input.value.trim());
-  if (emptyInput) {
-    emptyInput.setCustomValidity('Please fill out this field.');
-    emptyInput.reportValidity();
-    return;
-  }
-
-  const draftRows = Array.from(templateDraftList.querySelectorAll('.template-draft'));
-  const draftTasks = draftRows.map((row) => ({
-    name: row.querySelector('input[name="task-name"]').value.trim(),
-    project: row.querySelector('select[name="project"]').value,
-    owner: row.querySelector('input[name="owner"]').value.trim(),
-    dueDate: row.querySelector('input[name="due-date"]').value,
-    priority: row.querySelector('select[name="priority"]').value,
-    status: 'In Progress'
-  }));
-  tasks.push(...draftTasks);
-  clearTemplateDrafts();
-  renderApp();
-  statusLine.textContent = `${draftTasks.length} tasks added from the event checklist.`;
-}
-
 function hideUndo() {
   if (undoTimer !== null) {
     window.clearTimeout(undoTimer);
@@ -911,9 +877,14 @@ function completeTaskQuickly(task) {
 
   const previousStatus = task.status;
   task.status = 'Completed';
+  if (!saveTasks()) {
+    task.status = previousStatus;
+    renderApp();
+    return;
+  }
   showUndo(task, previousStatus);
   renderApp();
-  statusLine.textContent = 'Task marked complete.';
+  statusLine.textContent = 'Task marked complete and saved on this computer.';
 }
 
 function undoQuickCompletion() {
@@ -923,19 +894,119 @@ function undoQuickCompletion() {
 
   const { task, previousStatus } = undoState;
   task.status = previousStatus;
+  if (!saveTasks()) {
+    task.status = 'Completed';
+    hideUndo();
+    renderApp();
+    return;
+  }
   hideUndo();
   renderApp();
-  statusLine.textContent = 'Completion undone.';
+  statusLine.textContent = 'Completion undone and saved on this computer.';
+}
+
+function populateOwnerOptions(selectedValue) {
+  ownerInput.replaceChildren();
+
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = 'Choose an owner';
+  ownerInput.appendChild(placeholder);
+
+  Array.from(owners)
+    .sort((left, right) => left.localeCompare(right))
+    .forEach((owner) => {
+      const option = document.createElement('option');
+      option.value = owner;
+      option.textContent = owner;
+      ownerInput.appendChild(option);
+    });
+
+  ownerInput.value = owners.includes(selectedValue) ? selectedValue : '';
+}
+
+function loadOwners() {
+  if (!storageAvailable) {
+    return;
+  }
+
+  try {
+    const savedOwners = window.localStorage.getItem(OWNER_STORAGE_KEY);
+    let shouldSave = savedOwners === null;
+
+    if (savedOwners !== null) {
+      const parsedOwners = JSON.parse(savedOwners);
+      if (!Array.isArray(parsedOwners)
+        || !parsedOwners.every((owner) => typeof owner === 'string' && owner.trim().length > 0)) {
+        throw new Error('Saved owner data has an unexpected format.');
+      }
+      parsedOwners.forEach(addUniqueOwner);
+      shouldSave = owners.length !== parsedOwners.length;
+    }
+
+    const ownerCount = owners.length;
+    tasks.forEach((task) => addUniqueOwner(task.owner));
+    shouldSave = shouldSave || owners.length !== ownerCount;
+
+    if (shouldSave && !saveOwners()) {
+      return;
+    }
+
+    populateOwnerOptions(ownerInput.value);
+  } catch (error) {
+    storageAvailable = false;
+    const detail = error instanceof Error ? ` ${error.message}` : '';
+    statusLine.textContent = `Saved owners could not be loaded. Editing is paused to protect your data.${detail}`;
+    setFormEnabled(false);
+  }
+}
+
+function saveNewOwner(event) {
+  event.preventDefault();
+  if (!storageAvailable) {
+    return;
+  }
+
+  const ownerName = newOwnerInput.value.trim();
+  if (!ownerName) {
+    newOwnerInput.setCustomValidity('Enter an owner name.');
+    newOwnerInput.reportValidity();
+    return;
+  }
+  if (hasOwner(ownerName)) {
+    newOwnerInput.setCustomValidity('This owner is already in the list.');
+    newOwnerInput.reportValidity();
+    return;
+  }
+
+  owners.push(ownerName);
+  if (!saveOwners()) {
+    owners.pop();
+    return;
+  }
+
+  populateOwnerOptions(ownerName);
+  ownerForm.reset();
+  ownerForm.hidden = true;
+  statusLine.textContent = 'Owner added and saved on this computer.';
+}
+
+function cancelOwnerCreation() {
+  newOwnerInput.setCustomValidity('');
+  ownerForm.reset();
+  ownerForm.hidden = true;
 }
 
 function setFormEnabled(enabled) {
-  taskForm.querySelectorAll('input, button').forEach((element) => {
+  taskForm.querySelectorAll('input, select, button').forEach((element) => {
     element.disabled = !enabled;
   });
-  templateDraftForm.querySelectorAll('input, button').forEach((element) => {
+  projectForm.querySelectorAll('input, button').forEach((element) => {
     element.disabled = !enabled;
   });
-  loadTemplateButton.disabled = !enabled;
+  ownerForm.querySelectorAll('input, button').forEach((element) => {
+    element.disabled = !enabled;
+  });
   taskList.querySelectorAll('select, button').forEach((element) => {
     element.disabled = !enabled;
   });
@@ -953,5 +1024,6 @@ function setFormEnabled(enabled) {
 
 loadTasks();
 loadProjects();
+loadOwners();
 renderApp();
 

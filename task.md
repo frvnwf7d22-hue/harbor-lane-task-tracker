@@ -18,8 +18,8 @@ Build a simple task tracker for a small events team using `index.html`, `styles.
 
 | Priority | Tickets | User value |
 | --- | --- | --- |
-| P0 | 1, 2, 3, 12 | Create complete task records, manage projects and priority, edit and preserve task details, and keep changes saved for review. |
-| P1 | 4, 6, 7, 8, 9 | Help Priya coordinate repeated work and help Dana find urgent tasks, focus by owner, and review project progress. |
+| P0 | 1, 2, 3, 12, 13 | Create complete task records, manage projects and priority, edit and safely delete tasks, and keep changes saved for review. |
+| P1 | 4, 6, 7, 9 | Help Priya coordinate work and help Dana find urgent tasks, focus by owner, and review project progress. |
 | P2 | 5, 10, 11 | Improve risk visibility and quick actions, and provide an internal roadmap view without blocking task work. |
 
 ## P0 — Core
@@ -86,7 +86,7 @@ Build a simple task tracker for a small events team using `index.html`, `styles.
 
 ### Ticket 12: Manage projects and edit prioritized tasks
 
-**Priority:** P0  
+**Priority:** P0
 **Status:** Implemented; mock-DOM verification passed; manual browser verification pending.
 
 **Goal:** Let Priya organize work under saved projects and maintain complete task details; let Dana review them later.
@@ -110,6 +110,40 @@ Build a simple task tracker for a small events team using `index.html`, `styles.
 - The page order is Progress summary > Task dashboard > Add a task, with existing secondary sections retained below.
 
 **Dependencies:** Tickets 1-3.
+
+### Ticket 13: Improve dashboard clarity and task management
+
+**Priority:** P0
+**Status:** Implemented; isolated browser verification passed.
+
+**Goal:** Make the task dashboard easier to understand, prioritize, and maintain.
+
+**Scope:**
+- Add a brief introduction explaining the tracker's purpose and local-only data.
+- Place `Needs attention` after the progress summary and immediately before the task table.
+- Sort the task table by earliest due date, then priority from `High` to `Low`, including completed tasks.
+- Put displayed status, status selection, `Mark complete`, and other actions in separate columns.
+- Add task deletion with a confirmation and persist the deletion.
+- Make the existing project-creation control beside the project selector clearly discoverable.
+- Use an owner dropdown with `Eddie` and `Hang` as defaults, and let users add more saved owners.
+- Use alternating row shading, visible cell borders, and status-based row colors; keep action buttons inside a table cell so column borders stay aligned.
+- Remove the event checklist section and its task-draft behavior.
+- Restore localStorage saves for task creation, editing, status changes, completion/undo, and deletion. Keep storage failures visible and avoid discarding unsaved task state.
+
+**Acceptance criteria:**
+- The page introduction explains the tracker's purpose and that task data stays on this computer.
+- `Needs attention` is directly before the task table and after the summary.
+- Tasks are ordered by due date ascending, then by priority `High`, `Medium`, `Low`.
+- The table has separate columns for displayed status, status selector, quick completion, and task actions.
+- Canceling a delete confirmation leaves the task unchanged; confirming removes it from the table and localStorage.
+- The project-creation button is plainly labeled and opens the existing project form.
+- The owner dropdown includes `Eddie` and `Hang`; adding an owner saves it and makes it selectable for tasks.
+- The task table has alternating row colors, distinct status colors, and aligned column borders.
+- No event-checklist controls or draft behavior remain.
+- Creating, editing, completing, changing status, undoing completion, and deleting tasks preserve the latest task data after refresh.
+- Owner choices are saved in the browser under `harbor-lane-owners`, and existing task owners remain available.
+
+**Dependencies:** Tickets 1-3 and 10.
 
 ## P1 — Search and filtering
 
@@ -194,25 +228,6 @@ Build a simple task tracker for a small events team using `index.html`, `styles.
 
 **Dependencies:** Tickets 1 and 2.
 
-### Ticket 8: Add reusable event checklist drafts
-
-**Priority:** P1  
-**Status:** Implemented; mock-DOM verification passed; manual browser verification pending.
-
-**Goal:** Help Priya set up a common event workflow without retyping standard task names.
-
-**Scope:**
-- Load a fictional standard event checklist as editable task drafts.
-- Require a task name, project, owner, due date, and priority for each draft before saving.
-- Save valid drafts as new `In Progress` tasks to browser `localStorage`.
-
-**Acceptance criteria:**
-- Loading the template shows editable draft task names.
-- Drafts missing any required field cannot be saved.
-- Saving valid drafts adds them to the task dashboard and they remain after refresh.
-
-**Dependencies:** Tickets 1 and 3.
-
 ### Ticket 9: Add a project health overview
 
 **Priority:** P1  
@@ -275,4 +290,4 @@ Build a simple task tracker for a small events team using `index.html`, `styles.
 - User-facing task and ticket text is rendered with `textContent`; no external service or network sharing is used.
 - Agent instructions explain how to keep the project Markdown and dashboard status data synchronized after completed requests.
 
-**Dependencies:** Tickets 1-10.
+**Dependencies:** Tickets 1-7 and 9-10.

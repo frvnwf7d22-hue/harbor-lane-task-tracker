@@ -9,7 +9,7 @@
 <body>
   <header class="top">
     <h1>Harbor Lane Task Tracker</h1>
-    <p class="note">Local prototype. Task data stays on this computer.</p>
+    <p class="intro">Organize event work, assign owners and due dates, and see what needs attention. Your task data stays on this computer.</p>
   </header>
   <main>
     <p id="status-line" class="note" aria-live="polite">Ready to add tasks.</p>
@@ -47,6 +47,12 @@
       </div>
     </section>
 
+    <section class="panel" aria-labelledby="attention-heading">
+      <h2 id="attention-heading">Needs attention</h2>
+      <p id="attention-empty" class="empty">No overdue or near-due tasks.</p>
+      <ul id="attention-list" class="manager-list"></ul>
+    </section>
+
     <section class="panel" aria-labelledby="dashboard-heading">
       <h2 id="dashboard-heading">Task dashboard</h2>
       <div class="filters" role="search" aria-label="Search and filter tasks">
@@ -82,6 +88,8 @@
               <th scope="col">Due date</th>
               <th scope="col">Priority</th>
               <th scope="col">Status</th>
+              <th scope="col">Change status</th>
+              <th scope="col">Mark complete</th>
               <th scope="col">Actions</th>
             </tr>
           </thead>
@@ -103,11 +111,16 @@
                 <option value="">Choose a project</option>
               </select>
             </label>
-            <button id="add-project-toggle" class="secondary" type="button">Add Project</button>
+            <button id="add-project-toggle" class="create-project-button" type="button">Create project</button>
           </div>
-          <label for="task-owner">Owner
-            <input id="task-owner" name="owner" type="text" required>
-          </label>
+          <div class="owner-controls">
+            <label for="task-owner">Owner
+              <select id="task-owner" name="owner" required>
+                <option value="">Choose an owner</option>
+              </select>
+            </label>
+            <button id="add-owner-toggle" class="create-project-button" type="button">Add owner</button>
+          </div>
           <label for="task-due-date">Due date
             <input id="task-due-date" name="due-date" type="date" required>
           </label>
@@ -134,32 +147,15 @@
           <button id="cancel-project" class="secondary" type="button">Cancel</button>
         </div>
       </form>
-    </section>
-
-    <section class="panel" aria-labelledby="template-heading">
-      <h2 id="template-heading">Start from an event checklist</h2>
-      <p class="note">Load editable task drafts. Each draft needs a project, owner, due date and priority before it can be saved.</p>
-      <div class="filters">
-        <label for="event-template">Template
-          <select id="event-template">
-            <option value="standard-event">Standard event setup</option>
-          </select>
+      <form id="owner-form" class="project-form" hidden>
+        <label for="new-owner-name">New owner name
+          <input id="new-owner-name" name="new-owner-name" type="text" required>
         </label>
-        <button id="load-template" class="secondary" type="button">Load drafts</button>
-      </div>
-      <form id="template-drafts-form" hidden>
-        <div id="template-drafts-list" class="template-drafts"></div>
         <div class="actions">
-          <button type="submit">Save draft tasks</button>
-          <button id="cancel-template" class="secondary" type="button">Cancel drafts</button>
+          <button type="submit">Save owner</button>
+          <button id="cancel-owner" class="secondary" type="button">Cancel</button>
         </div>
       </form>
-    </section>
-
-    <section class="panel" aria-labelledby="attention-heading">
-      <h2 id="attention-heading">Needs attention</h2>
-      <p id="attention-empty" class="empty">No overdue or near-due tasks.</p>
-      <ul id="attention-list" class="manager-list"></ul>
     </section>
 
     <section class="panel" aria-labelledby="my-tasks-heading">

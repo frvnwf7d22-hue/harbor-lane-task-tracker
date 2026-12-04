@@ -143,17 +143,17 @@
       {
         id: 'P0',
         title: 'Core workflow',
-        features: ['Manage projects and edit prioritized tasks', 'Track status, due dates, delays, and progress', 'Save and restore tasks in localStorage']
+        features: ['Create projects, manage owners, and prioritize tasks', 'Safely delete tasks and preserve changes', 'Track status, due dates, delays, and progress']
       },
       {
         id: 'P1',
         title: 'Search and team coordination',
-        features: ['Search and filter tasks', 'Needs Attention and My Tasks views', 'Reusable event checklist drafts', 'Project health and filtering']
+        features: ['Search and filter tasks', 'Needs Attention and My Tasks views', 'Project health and filtering']
       },
       {
         id: 'P2',
         title: 'Visual refinements',
-        features: ['Risk status styling', 'Quick completion with undo', 'Kanban roadmap dashboard']
+        features: ['Risk status and readable table styling', 'Quick completion with undo', 'Kanban roadmap dashboard']
       }
     ];
     const TICKETS = [
@@ -161,11 +161,11 @@
       { id: 'Ticket 2', title: 'Update status and track progress', priority: 'P0', lane: 'review', status: 'Implemented; manual browser verification pending.', summary: 'Update task status and show counts, progress, and derived delays.' },
       { id: 'Ticket 3', title: 'Save and restore tasks', priority: 'P0', lane: 'review', status: 'Implemented; manual browser verification pending.', summary: 'Keep task data and manual statuses in browser localStorage.' },
       { id: 'Ticket 12', title: 'Manage projects and edit prioritized tasks', priority: 'P0', lane: 'review', status: 'Implemented; mock-DOM verification passed; manual browser verification pending.', summary: 'Create projects, require task priority, migrate existing tasks, and edit task details without changing status.' },
+      { id: 'Ticket 13', title: 'Improve dashboard clarity and task management', priority: 'P0', lane: 'review', status: 'Implemented; isolated browser verification passed.', summary: 'Sort and style the task table, manage saved owners, separate actions, add confirmed deletion, restore saving, and simplify the tracker.' },
       { id: 'Ticket 4', title: 'Find tasks by project, owner, or status', priority: 'P1', lane: 'review', status: 'Implemented; manual browser verification pending.', summary: 'Search tasks and combine project, owner, and displayed-status filters.' },
       { id: 'Ticket 5', title: 'Make task risk easier to scan', priority: 'P2', lane: 'review', status: 'Implemented; manual browser verification pending.', summary: 'Use clear visual states for on-track, potential-delay, and delayed tasks.' },
       { id: 'Ticket 6', title: 'Add a prioritized Needs Attention queue', priority: 'P1', lane: 'review', status: 'Implemented; mock-DOM verification passed; manual browser verification pending.', summary: 'List overdue work first, then tasks due soon, with a quick completion action.' },
       { id: 'Ticket 7', title: 'Add an owner-selected My Tasks view', priority: 'P1', lane: 'review', status: 'Implemented; mock-DOM verification passed; manual browser verification pending.', summary: 'Show one owner\'s tasks, with urgent work first and no account required.' },
-      { id: 'Ticket 8', title: 'Add reusable event checklist drafts', priority: 'P1', lane: 'review', status: 'Implemented; mock-DOM verification passed; manual browser verification pending.', summary: 'Load fictional editable task drafts and save them after all required fields, including priority, are filled.' },
       { id: 'Ticket 9', title: 'Add a project health overview', priority: 'P1', lane: 'review', status: 'Implemented; mock-DOM verification passed; manual browser verification pending.', summary: 'Compare project counts and progress, with a shortcut to filter project tasks.' },
       { id: 'Ticket 10', title: 'Add quick completion with undo', priority: 'P2', lane: 'review', status: 'Implemented; mock-DOM verification passed; manual browser verification pending.', summary: 'Complete a task in one action and undo within five seconds.' },
       { id: 'Ticket 11', title: 'Create a local Kanban roadmap dashboard', priority: 'P2', lane: 'review', status: 'Implemented; mock-DOM verification passed; manual browser verification pending.', summary: 'Show roadmap phases, ticket statuses, and read-only tasks from localStorage.' }
