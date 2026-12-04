@@ -21,3 +21,4 @@
 | 2026-12-04 | P0 | Done | Added a saved Owner dropdown seeded with Eddie and Hang, plus support for adding future owners. |
 | 2026-12-04 | — | Done | Removed Test Project and Test Project 2 from the shared tracker project list after confirming no saved tasks referenced them; preserved saved tasks. |
 | 2026-12-04 | P0-P2 | Done | Browser-checked task creation/edit persistence, sorting, status and completion/undo, owner addition, and delete cancellation/confirmation on an isolated local origin; cleared the synthetic test tasks and project. |
+| 2026-12-04 | — | Done | Committed dashboard improvements as `1f6ce2e` and pushed them to `origin/master`. |
