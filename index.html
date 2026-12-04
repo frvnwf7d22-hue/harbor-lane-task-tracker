@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harbor Lane Task Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Harbor Lane Task Tracker</h1>
+    <p class="note">Local prototype. Task data stays on this computer.</p>
+  </header>
+  <main>
+    <p id="status-line" class="note" aria-live="polite">Ready to add tasks.</p>
+    <div id="undo-message" class="undo-message" role="status" aria-live="polite" hidden>
+      <span id="undo-text"></span>
+      <button id="undo-completion" class="secondary" type="button">Undo</button>
+    </div>
+
+    <section aria-labelledby="summary-heading">
+      <h2 id="summary-heading">Progress summary</h2>
+      <div class="cards">
+        <div class="card">
+          <div id="total-count" class="num">0</div>
+          <div class="lbl">Total tasks</div>
+        </div>
+        <div class="card">
+          <div id="completed-count" class="num">0</div>
+          <div class="lbl">Completed</div>
+        </div>
+        <div class="card">
+          <div id="in-progress-count" class="num">0</div>
+          <div class="lbl">In Progress</div>
+        </div>
+        <div class="card alert">
+          <div id="delayed-count" class="num">0</div>
+          <div class="lbl">Delayed</div>
+        </div>
+      </div>
+      <div class="progress-row">
+        <span>Overall progress</span>
+        <div id="progress-bar" class="bar" role="progressbar" aria-label="Completed tasks" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span id="progress-fill"></span>
+        </div>
+        <strong id="progress-text">0%</strong>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="dashboard-heading">
+      <h2 id="dashboard-heading">Task dashboard</h2>
+      <div class="filters" role="search" aria-label="Search and filter tasks">
+        <label for="task-search">Search tasks
+          <input id="task-search" type="search" placeholder="Task, project or owner">
+        </label>
+        <label for="project-filter">Project
+          <select id="project-filter">
+            <option value="">All projects</option>
+          </select>
+        </label>
+        <label for="owner-filter">Owner
+          <select id="owner-filter">
+            <option value="">All owners</option>
+          </select>
+        </label>
+        <label for="status-filter">Status
+          <select id="status-filter">
+            <option value="">All statuses</option>
+          </select>
+        </label>
+        <button id="clear-filters" class="secondary" type="button">Clear filters</button>
+      </div>
+      <p id="task-count" class="count" aria-live="polite">0 tasks</p>
+      <p id="empty-state" class="empty">No tasks yet. Add a task below to get started.</p>
+      <div id="task-table-container" class="table-wrap" hidden>
+        <table id="task-table">
+          <thead>
+            <tr>
+              <th scope="col">Task</th>
+              <th scope="col">Project</th>
+              <th scope="col">Owner</th>
+              <th scope="col">Due date</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Status</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="task-list"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="create-heading">
+      <h2 id="create-heading">Add a task</h2>
+      <form id="task-form">
+        <div class="grid">
+          <label for="task-name">Task name
+            <input id="task-name" name="task-name" type="text" required>
+          </label>
+          <div class="project-controls">
+            <label for="task-project">Project
+              <select id="task-project" name="project" required>
+                <option value="">Choose a project</option>
+              </select>
+            </label>
+            <button id="add-project-toggle" class="secondary" type="button">Add Project</button>
+          </div>
+          <label for="task-owner">Owner
+            <input id="task-owner" name="owner" type="text" required>
+          </label>
+          <label for="task-due-date">Due date
+            <input id="task-due-date" name="due-date" type="date" required>
+          </label>
+          <label for="task-priority">Priority
+            <select id="task-priority" name="priority" required>
+              <option value="">Choose priority</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </label>
+        </div>
+        <div class="actions">
+          <button id="task-submit-button" type="submit">Add task</button>
+          <button id="cancel-task-edit" class="secondary" type="button" hidden>Cancel edit</button>
+        </div>
+      </form>
+      <form id="project-form" class="project-form" hidden>
+        <label for="new-project-name">New project name
+          <input id="new-project-name" name="new-project-name" type="text" required>
+        </label>
+        <div class="actions">
+          <button type="submit">Save project</button>
+          <button id="cancel-project" class="secondary" type="button">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="template-heading">
+      <h2 id="template-heading">Start from an event checklist</h2>
+      <p class="note">Load editable task drafts. Each draft needs a project, owner, due date and priority before it can be saved.</p>
+      <div class="filters">
+        <label for="event-template">Template
+          <select id="event-template">
+            <option value="standard-event">Standard event setup</option>
+          </select>
+        </label>
+        <button id="load-template" class="secondary" type="button">Load drafts</button>
+      </div>
+      <form id="template-drafts-form" hidden>
+        <div id="template-drafts-list" class="template-drafts"></div>
+        <div class="actions">
+          <button type="submit">Save draft tasks</button>
+          <button id="cancel-template" class="secondary" type="button">Cancel drafts</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="attention-heading">
+      <h2 id="attention-heading">Needs attention</h2>
+      <p id="attention-empty" class="empty">No overdue or near-due tasks.</p>
+      <ul id="attention-list" class="manager-list"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="my-tasks-heading">
+      <h2 id="my-tasks-heading">My Tasks</h2>
+      <label for="my-tasks-owner">Show tasks for
+        <select id="my-tasks-owner">
+          <option value="">Select an owner</option>
+        </select>
+      </label>
+      <p id="my-tasks-empty" class="empty">Select an owner to see their tasks.</p>
+      <ul id="my-tasks-list" class="manager-list"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="project-health-heading">
+      <h2 id="project-health-heading">Project health</h2>
+      <p id="project-health-empty" class="empty">Add tasks to see project health.</p>
+      <div id="project-health-container" class="table-wrap" hidden>
+        <table class="project-health-table">
+          <thead>
+            <tr>
+              <th scope="col">Project</th>
+              <th scope="col">Total</th>
+              <th scope="col">Completed</th>
+              <th scope="col">In Progress</th>
+              <th scope="col">Delayed</th>
+              <th scope="col">Progress</th>
+              <th scope="col">Tasks</th>
+            </tr>
+          </thead>
+          <tbody id="project-health-list"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

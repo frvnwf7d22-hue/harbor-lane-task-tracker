@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harbor Lane Kanban Dashboard</title>
+  <style>
+    :root {
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #1d2433;
+      background: #f5f6f8;
+      --muted: #5d6677;
+      --line: #d9dee7;
+      --panel: #fff;
+      --blue: #1f5fbf;
+      --red: #b42318;
+      --amber: #a15c07;
+      --green: #157a3c;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 18px 24px; }
+    header h1 { margin: 0; font-size: 24px; }
+    header p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    nav { margin-top: 12px; }
+    nav a { color: var(--blue); font-weight: 600; }
+    main { max-width: 1500px; margin: 0 auto; padding: 20px 24px 40px; }
+    h2 { margin: 22px 0 10px; font-size: 19px; }
+    h3 { margin: 0; font-size: 16px; }
+    .stats, .roadmap, .kanban { display: grid; gap: 12px; }
+    .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .stat, .phase, .lane { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+    .stat { padding: 12px 14px; }
+    .stat strong { display: block; font-size: 25px; }
+    .stat span { color: var(--muted); font-size: 13px; }
+    .status-message { margin: 14px 0 0; padding: 10px 12px; border: 1px solid #b9c1cf; border-radius: 6px; background: #fff; color: var(--muted); }
+    .status-message.warning { border-color: #e8ca76; background: #fff7df; color: #68460b; }
+    .controls { display: flex; justify-content: flex-end; margin-top: 10px; }
+    button { padding: 7px 12px; border: 1px solid var(--blue); border-radius: 6px; background: #fff; color: var(--blue); font: inherit; cursor: pointer; }
+    button:focus, a:focus { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .roadmap { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .phase { padding: 14px; }
+    .phase-heading { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+    .phase-label { color: var(--blue); font-weight: 700; }
+    .phase-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .phase p { color: var(--muted); font-size: 13px; margin: 8px 0; }
+    .phase ul { margin: 0; padding-left: 19px; font-size: 13px; }
+    .phase li + li { margin-top: 4px; }
+    .kanban { grid-template-columns: repeat(4, minmax(250px, 1fr)); align-items: start; overflow-x: auto; padding-bottom: 6px; }
+    .lane { min-height: 250px; overflow: hidden; }
+    .lane-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); background: #eef1f5; }
+    .lane-header span { color: var(--muted); font-size: 12px; }
+    .lane-cards { display: grid; gap: 9px; padding: 10px; }
+    .empty { margin: 0; padding: 12px 8px; color: var(--muted); font-size: 13px; text-align: center; }
+    .kanban-card { min-width: 0; border: 1px solid var(--line); border-radius: 7px; padding: 11px; background: #fff; }
+    .kanban-card h4 { margin: 8px 0 5px; font-size: 14px; overflow-wrap: anywhere; }
+    .kanban-card p { margin: 5px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .card-labels { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .badge { display: inline-block; border-radius: 12px; padding: 3px 8px; background: #eef1f5; color: #384254; font-size: 11px; font-weight: 700; }
+    .badge.priority-p0 { background: #fde8e7; color: var(--red); }
+    .badge.priority-p1 { background: #fff2cc; color: var(--amber); }
+    .badge.priority-p2 { background: #eaf1ff; color: var(--blue); }
+    .badge.priority-high { background: #fde8e7; color: var(--red); }
+    .badge.priority-medium { background: #fff2cc; color: var(--amber); }
+    .badge.priority-low { background: #e6f4ea; color: var(--green); }
+    .badge.status-done, .badge.status-on-track { background: #e6f4ea; color: var(--green); }
+    .badge.status-delayed { background: #fde8e7; color: var(--red); }
+    .badge.status-potential { background: #fff2cc; color: var(--amber); }
+    .task-card { border-left: 4px solid var(--blue); }
+    .task-card.delayed { border-left-color: var(--red); }
+    .task-card.completed { border-left-color: var(--green); }
+    .task-card.potential { border-left-color: var(--amber); }
+    footer { margin-top: 18px; color: var(--muted); font-size: 12px; }
+    @media (max-width: 850px) {
+      .roadmap { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kanban { grid-template-columns: repeat(2, minmax(250px, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      header { padding: 16px; }
+      main { padding: 14px 16px 30px; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .kanban { grid-template-columns: minmax(240px, 1fr); overflow: visible; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Harbor Lane Kanban Dashboard</h1>
+    <p>Local, read-only view of the roadmap, development tickets, and saved tracker tasks.</p>
+    <nav><a href="index.html">Open the task tracker</a></nav>
+  </header>
+  <main>
+    <section aria-label="Dashboard summary">
+      <div class="stats">
+        <div class="stat"><strong id="ticket-total">0</strong><span>Development tickets</span></div>
+        <div class="stat"><strong id="ticket-review-total">0</strong><span>Tickets in review</span></div>
+        <div class="stat"><strong id="task-total">0</strong><span>Saved tracker tasks</span></div>
+        <div class="stat"><strong id="task-delayed-total">0</strong><span>Delayed tasks</span></div>
+      </div>
+      <p id="storage-message" class="status-message" role="status" aria-live="polite">Reading saved task data...</p>
+      <div class="controls"><button id="refresh-board" type="button">Refresh task data</button></div>
+    </section>
+
+    <section aria-labelledby="roadmap-heading">
+      <h2 id="roadmap-heading">Product roadmap</h2>
+      <div id="roadmap-phases" class="roadmap"></div>
+    </section>
+
+    <section aria-labelledby="board-heading">
+      <h2 id="board-heading">Tickets and tasks by status</h2>
+      <div class="kanban">
+        <section class="lane" aria-labelledby="planned-heading">
+          <div class="lane-header"><h3 id="planned-heading">Planned</h3><span id="planned-count">0 cards</span></div>
+          <div id="planned-cards" class="lane-cards"></div>
+        </section>
+        <section class="lane" aria-labelledby="review-heading">
+          <div class="lane-header"><h3 id="review-heading">In Progress / Review</h3><span id="review-count">0 cards</span></div>
+          <div id="review-cards" class="lane-cards"></div>
+        </section>
+        <section class="lane" aria-labelledby="done-heading">
+          <div class="lane-header"><h3 id="done-heading">Done</h3><span id="done-count">0 cards</span></div>
+          <div id="done-cards" class="lane-cards"></div>
+        </section>
+        <section class="lane" aria-labelledby="blocked-heading">
+          <div class="lane-header"><h3 id="blocked-heading">Blocked</h3><span id="blocked-count">0 cards</span></div>
+          <div id="blocked-cards" class="lane-cards"></div>
+        </section>
+      </div>
+    </section>
+    <footer>Tracker tasks are read from this browser's localStorage. Update task details and statuses on the task tracker page.</footer>
+  </main>
+  <script>
+    const STORAGE_KEY = 'harbor-lane-tasks';
+    const MANUAL_STATUSES = ['In Progress', 'Completed'];
+    const LANES = [
+      { id: 'planned', title: 'Planned' },
+      { id: 'review', title: 'In Progress / Review' },
+      { id: 'done', title: 'Done' },
+      { id: 'blocked', title: 'Blocked' }
+    ];
+    const PHASES = [
+      {
+        id: 'P0',
+        title: 'Core workflow',
+        features: ['Manage projects and edit prioritized tasks', 'Track status, due dates, delays, and progress', 'Save and restore tasks in localStorage']
+      },
+      {
+        id: 'P1',
+        title: 'Search and team coordination',
+        features: ['Search and filter tasks', 'Needs Attention and My Tasks views', 'Reusable event checklist drafts', 'Project health and filtering']
+      },
+      {
+        id: 'P2',
+        title: 'Visual refinements',
+        features: ['Risk status styling', 'Quick completion with undo', 'Kanban roadmap dashboard']
+      }
+    ];
+    const TICKETS = [
+      { id: 'Ticket 1', title: 'Create tasks and show the dashboard', priority: 'P0', lane: 'review', status: 'Implemented; browser verification pending.', summary: 'Create tasks with a name, saved project, owner, due date, priority, and initial In Progress status.' },
+      { id: 'Ticket 2', title: 'Update status and track progress', priority: 'P0', lane: 'review', status: 'Implemented; manual browser verification pending.', summary: 'Update task status and show counts, progress, and derived delays.' },
+      { id: 'Ticket 3', title: 'Save and restore tasks', priority: 'P0', lane: 'review', status: 'Implemented; manual browser verification pending.', summary: 'Keep task data and manual statuses in browser localStorage.' },
+      { id: 'Ticket 12', title: 'Manage projects and edit prioritized tasks', priority: 'P0', lane: 'review', status: 'Implemented; mock-DOM verification passed; manual browser verification pending.', summary: 'Create projects, require task priority, migrate existing tasks, and edit task details without changing status.' },
+      { id: 'Ticket 4', title: 'Find tasks by project, owner, or status', priority: 'P1', lane: 'review', status: 'Implemented; manual browser verification pending.', summary: 'Search tasks and combine project, owner, and displayed-status filters.' },
+      { id: 'Ticket 5', title: 'Make task risk easier to scan', priority: 'P2', lane: 'review', status: 'Implemented; manual browser verification pending.', summary: 'Use clear visual states for on-track, potential-delay, and delayed tasks.' },
+      { id: 'Ticket 6', title: 'Add a prioritized Needs Attention queue', priority: 'P1', lane: 'review', status: 'Implemented; mock-DOM verification passed; manual browser verification pending.', summary: 'List overdue work first, then tasks due soon, with a quick completion action.' },
+      { id: 'Ticket 7', title: 'Add an owner-selected My Tasks view', priority: 'P1', lane: 'review', status: 'Implemented; mock-DOM verification passed; manual browser verification pending.', summary: 'Show one owner\'s tasks, with urgent work first and no account required.' },
+      { id: 'Ticket 8', title: 'Add reusable event checklist drafts', priority: 'P1', lane: 'review', status: 'Implemented; mock-DOM verification passed; manual browser verification pending.', summary: 'Load fictional editable task drafts and save them after all required fields, including priority, are filled.' },
+      { id: 'Ticket 9', title: 'Add a project health overview', priority: 'P1', lane: 'review', status: 'Implemented; mock-DOM verification passed; manual browser verification pending.', summary: 'Compare project counts and progress, with a shortcut to filter project tasks.' },
+      { id: 'Ticket 10', title: 'Add quick completion with undo', priority: 'P2', lane: 'review', status: 'Implemented; mock-DOM verification passed; manual browser verification pending.', summary: 'Complete a task in one action and undo within five seconds.' },
+      { id: 'Ticket 11', title: 'Create a local Kanban roadmap dashboard', priority: 'P2', lane: 'review', status: 'Implemented; mock-DOM verification passed; manual browser verification pending.', summary: 'Show roadmap phases, ticket statuses, and read-only tasks from localStorage.' }
+    ];
+    const laneCards = {};
+    const laneCounts = {};
+    LANES.forEach((lane) => {
+      laneCards[lane.id] = document.getElementById(`${lane.id}-cards`);
+      laneCounts[lane.id] = document.getElementById(`${lane.id}-count`);
+    });
+
+    function localDateString(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function isValidDateString(value) {
+      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return false;
+      }
+      const [year, month, day] = value.split('-').map(Number);
+      const date = new Date(year, month - 1, day);
+      return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+    }
+
+    function isValidTask(task) {
+      return task !== null
+        && typeof task === 'object'
+        && typeof task.name === 'string'
+        && task.name.trim().length > 0
+        && typeof task.project === 'string'
+        && task.project.trim().length > 0
+        && typeof task.owner === 'string'
+        && task.owner.trim().length > 0
+        && isValidDateString(task.dueDate)
+        && (task.priority === undefined || ['High', 'Medium', 'Low'].includes(task.priority))
+        && MANUAL_STATUSES.includes(task.status);
+    }
+
+    function readTasks() {
+      try {
+        const savedTasks = window.localStorage.getItem(STORAGE_KEY);
+        if (savedTasks === null) {
+          return {
+            tasks: [],
+            message: 'No saved tasks were found in this page\'s browser storage. Some browsers isolate storage for separate local files, so the task tracker data may not be visible here.',
+            warning: true
+          };
+        }
+        const parsedTasks = JSON.parse(savedTasks);
+        if (!Array.isArray(parsedTasks) || !parsedTasks.every(isValidTask)) {
+          throw new Error('Saved task data has an unexpected format.');
+        }
+        return parsedTasks.length
+          ? { tasks: parsedTasks, message: 'Showing saved tasks from this browser\'s localStorage.', warning: false }
+          : { tasks: [], message: 'No tasks are saved in this browser storage yet.', warning: false };
+      } catch (error) {
+        const detail = error instanceof Error ? ` ${error.message}` : '';
+        return {
+          tasks: [],
+          message: `Tracker tasks could not be read.${detail} Roadmap and ticket cards are still available.`,
+          warning: true
+        };
+      }
+    }
+
+    function makeBadge(text, className) {
+      const badge = document.createElement('span');
+      badge.className = `badge ${className}`;
+      badge.textContent = text;
+      return badge;
+    }
+
+    function appendText(parent, tagName, text, className) {
+      const element = document.createElement(tagName);
+      if (className) {
+        element.className = className;
+      }
+      element.textContent = text;
+      parent.appendChild(element);
+      return element;
+    }
+
+    function createTicketCard(ticket) {
+      const card = document.createElement('article');
+      card.className = 'kanban-card ticket-card';
+      const labels = document.createElement('div');
+      labels.className = 'card-labels';
+      labels.appendChild(makeBadge(ticket.id, ''));
+      labels.appendChild(makeBadge(ticket.priority, `priority-${ticket.priority.toLowerCase()}`));
+      card.appendChild(labels);
+      appendText(card, 'h4', ticket.title);
+      appendText(card, 'p', ticket.summary);
+      appendText(card, 'p', ticket.status);
+      return card;
+    }
+
+    function getTaskStatus(task) {
+      if (task.status === 'Completed') {
+        return { label: 'Completed', className: 'status-done', lane: 'done', cardClass: 'completed' };
+      }
+      if (task.dueDate < localDateString(new Date())) {
+        return { label: 'Delayed', className: 'status-delayed', lane: 'review', cardClass: 'delayed' };
+      }
+      const limit = new Date();
+      limit.setHours(0, 0, 0, 0);
+      limit.setDate(limit.getDate() + 2);
+      if (task.dueDate <= localDateString(limit)) {
+        return { label: 'In Progress', className: 'status-on-track', lane: 'review', cardClass: 'potential', warning: true };
+      }
+      return { label: 'In Progress', className: 'status-on-track', lane: 'review', cardClass: '' };
+    }
+
+    function createTaskCard(task) {
+      const status = getTaskStatus(task);
+      const card = document.createElement('article');
+      card.className = `kanban-card task-card ${status.cardClass}`.trim();
+      const labels = document.createElement('div');
+      labels.className = 'card-labels';
+      labels.appendChild(makeBadge('Task', ''));
+      labels.appendChild(makeBadge(status.label, status.className));
+      const priority = task.priority || 'Medium';
+      labels.appendChild(makeBadge(priority, `priority-${priority.toLowerCase()}`));
+      if (status.warning) {
+        labels.appendChild(makeBadge('Potential delay', 'status-potential'));
+      }
+      card.appendChild(labels);
+      appendText(card, 'h4', task.name);
+      appendText(card, 'p', `Project: ${task.project}`);
+      appendText(card, 'p', `Owner: ${task.owner}`);
+      appendText(card, 'p', `Due: ${task.dueDate}`);
+      return { card, lane: status.lane, delayed: status.label === 'Delayed' };
+    }
+
+    function renderRoadmap() {
+      const container = document.getElementById('roadmap-phases');
+      container.replaceChildren();
+      PHASES.forEach((phase) => {
+        const phaseTickets = TICKETS.filter((ticket) => ticket.priority === phase.id);
+        const doneCount = phaseTickets.filter((ticket) => ticket.lane === 'done').length;
+        const card = document.createElement('article');
+        card.className = 'phase';
+        const heading = document.createElement('div');
+        heading.className = 'phase-heading';
+        appendText(heading, 'span', phase.id, 'phase-label');
+        appendText(heading, 'span', `${phaseTickets.length} tickets | ${doneCount} done`, 'phase-count');
+        card.appendChild(heading);
+        appendText(card, 'h3', phase.title);
+        const features = document.createElement('ul');
+        phase.features.forEach((feature) => appendText(features, 'li', feature));
+        card.appendChild(features);
+        container.appendChild(card);
+      });
+    }
+
+    function renderBoard() {
+      LANES.forEach((lane) => laneCards[lane.id].replaceChildren());
+      const laneTotals = { planned: 0, review: 0, done: 0, blocked: 0 };
+      TICKETS.forEach((ticket) => {
+        laneCards[ticket.lane].appendChild(createTicketCard(ticket));
+        laneTotals[ticket.lane] += 1;
+      });
+
+      const result = readTasks();
+      let delayedCount = 0;
+      result.tasks.forEach((task) => {
+        const taskCard = createTaskCard(task);
+        laneCards[taskCard.lane].appendChild(taskCard.card);
+        laneTotals[taskCard.lane] += 1;
+        if (taskCard.delayed) {
+          delayedCount += 1;
+        }
+      });
+
+      LANES.forEach((lane) => {
+        const count = laneTotals[lane.id];
+        laneCounts[lane.id].textContent = `${count} ${count === 1 ? 'card' : 'cards'}`;
+        if (count === 0) {
+          appendText(laneCards[lane.id], 'p', 'No cards in this column.', 'empty');
+        }
+      });
+
+      document.getElementById('ticket-total').textContent = String(TICKETS.length);
+      document.getElementById('ticket-review-total').textContent = String(TICKETS.filter((ticket) => ticket.lane === 'review').length);
+      document.getElementById('task-total').textContent = String(result.tasks.length);
+      document.getElementById('task-delayed-total').textContent = String(delayedCount);
+      const message = document.getElementById('storage-message');
+      message.textContent = result.message;
+      message.className = result.warning ? 'status-message warning' : 'status-message';
+    }
+
+    document.getElementById('refresh-board').addEventListener('click', renderBoard);
+    window.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY) {
+        renderBoard();
+      }
+    });
+    renderRoadmap();
+    renderBoard();
+  </script>
+</body>
+</html>
